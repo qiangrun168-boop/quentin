@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一元一次應用題大亂鬥</title>
+<style>
+  :root { --main: #2c3e50; --accent: #e74c3c; --bg: #ecf0f1; }
+  body { font-family: "微軟正黑體", "Segoe UI", sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #333; }
+  
+  .container { 
+      background: white; width: 95%; max-width: 600px; padding: 25px; 
+      border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); 
+      text-align: center; border: 5px solid #bdc3c7; 
+  }
+  
+  .btn { display:block; width: 100%; margin: 15px 0; padding: 14px; font-size: 1.2em; border-radius: 50px; cursor: pointer; border: none; transition: 0.2s; color: white; font-weight: bold; text-decoration: none;}
+  .btn:active { transform: scale(0.98); }
+  .btn-blue { background: #3498db; box-shadow: 0 4px 0 #2980b9; }
+  .btn-green { background: #2ecc71; box-shadow: 0 4px 0 #27ae60; }
+  .btn-gold { background: #f1c40f; color: #b7950b; box-shadow: 0 4px 0 #d4ac0d; }
+  .btn-gray { background: #95a5a6; box-shadow: 0 4px 0 #7f8c8d; }
+
+  /* 血條與圖示 */
+  .hp-wrapper { display: flex; align-items: center; margin-bottom: 8px; }
+  .hp-icon { font-size: 1.5em; margin-right: 8px; width: 30px; text-align: center;}
+  .hp-bar { flex-grow: 1; height: 16px; background: #dfe6e9; border-radius: 8px; overflow: hidden; border: 1px solid #ccc; }
+  .hp-fill { height: 100%; width: 100%; transition: width 0.4s; }
+  #h-hp { background: #2ecc71; } 
+  #m-hp { background: #e74c3c; }
+
+  /* 題目卡片優化 */
+  .q-card {
+      background: #fdfdfd; border: 2px solid #34495e; border-radius: 16px;
+      margin: 20px 0; text-align: left; overflow: hidden; position: relative;
+  }
+  .q-badge {
+      background: #34495e; color: white; padding: 5px 15px; font-size: 0.9em;
+      font-weight: bold; display: inline-block; border-bottom-right-radius: 12px;
+  }
+  .q-content { padding: 20px 25px; font-size: 1.3em; line-height: 1.6; color: #2c3e50; }
+
+  /* 重點高亮 */
+  .highlight { color: #d35400; font-weight: 900; background: #fadbd8; padding: 0 4px; border-radius: 4px; }
+  .q-question-part {
+      margin-top: 15px; padding-top: 15px; border-top: 2px dashed #bdc3c7;
+      color: #2980b9; font-weight: bold;
+  }
+
+  input { font-size: 1.8em; padding: 10px; width: 150px; text-align: center; border: 3px solid #bdc3c7; border-radius: 12px; outline:none; font-family: 'Consolas', monospace; color: #2c3e50; }
+  input:focus { border-color: #3498db; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="screen-start">
+    <h1 style="color:#2c3e50; margin-bottom:10px;">🛡️ 應用題大亂鬥</h1>
+    <div style="font-size:4em; margin:20px;">🏰⚔️🐉</div>
+    <p style="color:#7f8c8d; margin-bottom:20px;">八大題型，全面迎戰！</p>
+    
+    <input type="text" id="inp-name" placeholder="請輸入姓名" style="width:80%; padding:12px; border:2px solid #bdc3c7; border-radius:10px; margin-bottom:10px; font-size:1.1em;">
+    <button class="btn btn-blue" onclick="game.start()">🔥 拔劍出征 (共5題)</button>
+    <a id="btn-rank-home" href="#" target="_blank" class="btn btn-gold">🏆 查看排行榜</a>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div style="display:flex; justify-content:space-between; font-weight:bold; color:#7f8c8d; margin-bottom:10px;">
+      <span id="ui-pname"></span>
+      <span style="color:#e74c3c">⏳ <span id="ui-timer">0.0</span>s</span>
+    </div>
+    
+    <div class="hp-wrapper"><div class="hp-icon">🛡️</div><div class="hp-bar"><div id="bar-hero" class="hp-fill" style="width:100%"></div></div></div>
+    <div class="hp-wrapper"><div class="hp-icon">🐉</div><div class="hp-bar"><div id="bar-monster" class="hp-fill" style="width:100%"></div></div></div>
+
+    <div class="q-card">
+        <div id="q-badge" class="q-badge">題型</div>
+        <div id="q-text" class="q-content">Loading...</div>
+    </div>
+    
+    <div style="margin-bottom:5px; color:#95a5a6; font-size:0.9em;">請列式並計算 x 的值</div>
+    <input type="number" id="inp-ans" placeholder="?" onkeydown="if(event.key==='Enter') game.check()">
+    <br>
+    <button class="btn btn-blue" style="margin-top:15px; width:60%; display:inline-block;" onclick="game.check()">⚡ 攻擊</button>
+  </div>
+
+  <div id="screen-result" class="hidden">
+    <h2 style="color:#2c3e50">🎉 任務完成！</h2>
+    <p>得分: <strong id="res-score" style="font-size:2.5em; color:#e74c3c"></strong></p>
+    <p>耗時: <span id="res-time" style="font-weight:bold;"></span> 秒</p>
+    
+    <div style="background:#f9f9f9; padding:15px; margin:20px 0; border-radius:10px; border:1px solid #ddd;">
+       👇 先按綠色上傳，再看排名！
+    </div>
+    
+    <a id="btn-upload" href="#" target="_blank" class="btn btn-green">📤 1. 上傳戰績</a>
+    <a id="btn-rank-end" href="#" target="_blank" class="btn btn-gold">👑 2. 查看排名</a>
+    <button class="btn btn-gray" onclick="location.reload()">🔄 再次挑戰</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 🔴 老師請填入連結 (新表單)
+// ==========================================
+const googleFormLink = "https://docs.google.com/forms/d/e/1FAIpQLSdn6tcz-x4MGA_mw7ck7twpFyHRt3CdSYNzKh1nYyPM0yDQmw/viewform?usp=pp_url&entry.1234278332=NAME&entry.182993505=100&entry.18211725=CODE&entry.701528154=TIME"; 
+const leaderboardLink = "https://docs.google.com/spreadsheets/d/1lOv4MKt8oKRwlE75D_wTJkAKYr8F84z-DpYJlsC32T8/edit?usp=sharing"; 
+// ==========================================
+
+function updateLinks() {
+    const h = document.getElementById('btn-rank-home');
+    const e = document.getElementById('btn-rank-end');
+    if(leaderboardLink.length > 5) { h.href = leaderboardLink; e.href = leaderboardLink; }
+    else { let m="javascript:alert('老師尚未設定連結！')"; h.href=m; e.href=m; }
+}
+updateLinks();
+
+// 🔥 八大題型產生器
+const questionGenerator = {
+    rn: function(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; },
+    hi: function(txt) { return `<span class='highlight'>${txt}</span>`; },
+
+    generate: function() {
+        const type = Math.floor(Math.random() * 8); // 0-7 共8種
+        let content = "", badge = "", ans = 0;
+        const rn = this.rn; const hi = this.hi;
+
+        if(type === 0) { // 👴 年齡
+            badge = "👴 年齡問題";
+            ans = rn(3, 12); 
+            let sonNow = rn(10, 15);
+            let multiple = 3;
+            let fatherNow = multiple * (sonNow + ans) - ans;
+            content = `父親今年 ${hi(fatherNow)} 歲，兒子今年 ${hi(sonNow)} 歲。
+            <div class="q-question-part">請問 ${hi('幾年後')}，<br>父親的年齡會是兒子的 ${hi(multiple)} 倍？</div>`;
+        } 
+        else if(type === 1) { // 🍬 分配
+            badge = "🍬 分配問題";
+            ans = rn(20, 35); 
+            let giveA = 3, giveB = 4;
+            let left = rn(5, 15);
+            let total = ans * giveA + left;
+            let short = (ans * giveB) - total;
+            content = `老師分糖果：<br>若每人分 ${hi(giveA)} 顆，則剩下 ${hi(left)} 顆；<br>若每人分 ${hi(giveB)} 顆，則不夠 ${hi(short)} 顆。
+            <div class="q-question-part">請問學生共有 ${hi('多少人')}？</div>`;
+        }
+        else if(type === 2) { // 🏃 追趕
+            badge = "🏃 追趕問題";
+            ans = rn(10, 30);
+            let vSlow = 60, vFast = 80;
+            let distDiff = (vFast - vSlow) * ans;
+            let firstMin = distDiff / vSlow;
+            while(firstMin % 1 !== 0) { // 確保整數
+                ans = rn(10, 30); distDiff = (vFast - vSlow) * ans; firstMin = distDiff / vSlow;
+            }
+            content = `甲分速 ${hi(vSlow)} m，乙分速 ${hi(vFast)} m。<br>甲先出發 ${hi(firstMin)} 分鐘後，乙才出發。
+            <div class="q-question-part">請問乙出發 ${hi('幾分鐘')} 後追上甲？</div>`;
+        }
+        else if(type === 3) { // 📐 幾何
+            badge = "📐 幾何問題";
+            ans = rn(5, 12); // 寬
+            let diff = rn(2, 5); 
+            let len = 2 * ans - diff;
+            let perimeter = 2 * (len + ans);
+            content = `長方形周長 ${hi(perimeter)} cm。<br>已知長比寬的 2 倍少 ${hi(diff)} cm。
+            <div class="q-question-part">請問這個長方形的 ${hi('寬')} 是多少？</div>`;
+        }
+        else if(type === 4) { // 💰 錢幣
+            badge = "💰 錢幣問題";
+            ans = rn(5, 15); // 10元數量
+            let totalCoins = ans + rn(5, 10);
+            let val5 = (totalCoins - ans) * 5;
+            let val10 = ans * 10;
+            let totalVal = val5 + val10;
+            content = `小明有 5 元和 10 元硬幣共 ${hi(totalCoins)} 枚，<br>總金額為 ${hi(totalVal)} 元。
+            <div class="q-question-part">請問 ${hi('10元硬幣')} 有幾枚？</div>`;
+        }
+        else if(type === 5) { // 🏷️ 折扣
+            badge = "🏷️ 折扣問題";
+            ans = rn(10, 30) * 100; // 成本
+            let profit = Math.round(ans * ((1.4 * 0.8) - 1)); // 加4成打8折 = 1.12倍 -> 賺0.12
+            content = `球鞋依成本 ${hi('加四成')} 作為定價，<br>再依定價 ${hi('打八折')} 出售。<br>已知賣出一雙賺 ${hi(profit)} 元。
+            <div class="q-question-part">請問球鞋 ${hi('成本')} 是多少元？</div>`;
+        }
+        else if(type === 6) { // 🤝 相遇
+            badge = "🤝 相遇問題";
+            ans = rn(10, 30);
+            let speedA = rn(50, 70);
+            let speedB = rn(50, 70);
+            let distance = (speedA + speedB) * ans;
+            content = `甲乙兩人相距 ${hi(distance)} 公尺，<br>甲分速 ${hi(speedA)} m，乙分速 ${hi(speedB)} m。<br>兩人同時相向而行。
+            <div class="q-question-part">請問 ${hi('幾分鐘')} 後兩人會相遇？</div>`;
+        }
+        else { // 👥 人數
+            badge = "👥 人數問題";
+            ans = rn(200, 400); // 男生
+            let offset = rn(10, 50);
+            let girls = 2 * ans - offset;
+            let totalPeople = ans + girls;
+            content = `某國中全校共 ${hi(totalPeople)} 人。<br>已知女生人數比男生人數的 2 倍少 ${hi(offset)} 人。
+            <div class="q-question-part">請問 ${hi('男生')} 有多少人？</div>`;
+        }
+
+        return { b: badge, c: content, a: ans };
+    }
+};
+
+const game = {
+  d: { score:0, q:0, hh:100, mh:100, ans:0, st:0, ti:null, tq:5, name:'' }, // 設定5題為一輪
+  
+  start: function() {
+    let n = document.getElementById('inp-name').value.trim();
+    if(!n) return alert('請輸入大名！');
+    this.d.name = n; document.getElementById('ui-pname').innerText = "勇者：" + n;
+    this.sw('screen-game'); 
+    this.d.score=0; this.d.q=0; this.d.hh=100; this.d.mh=100;
+    this.d.st=Date.now(); this.upHP();
+    if(this.d.ti) clearInterval(this.d.ti);
+    this.d.ti = setInterval(()=>{ document.getElementById('ui-timer').innerText = ((Date.now()-this.d.st)/1000).toFixed(1); }, 100);
+    this.nq();
+  },
+
+  nq: function() {
+    if(this.d.q >= this.d.tq) { this.end(); return; }
+    this.d.q++;
+    
+    // 產生新題目
+    let qData = questionGenerator.generate();
+    this.d.ans = qData.a;
+
+    document.getElementById('inp-ans').value = ''; 
+    document.getElementById('inp-ans').focus();
+    document.getElementById('q-badge').innerText = qData.b;
+    document.getElementById('q-text').innerHTML = qData.c;
+  },
+
+  check: function() {
+    let v = parseInt(document.getElementById('inp-ans').value);
+    if(isNaN(v)) return;
+    
+    if(v === this.d.ans) { 
+        this.d.score += 20; // 5題滿分100
+        this.d.mh -= 20; 
+    } else { 
+        this.d.hh -= 20; 
+        alert(`❌ 算錯囉！\n正確答案是：${this.d.ans}`);
+    }
+    
+    this.upHP();
+    if(this.d.hh <= 0) { alert("💔 勇者倒下了... 請重新挑戰！"); this.end(); }
+    else { this.nq(); }
+  },
+
+  end: function() {
+    clearInterval(this.d.ti); 
+    this.sw('screen-result');
+    let ft = ((Date.now()-this.d.st)/1000).toFixed(1);
+    let fs = this.d.score;
+    document.getElementById('res-score').innerText = fs;
+    document.getElementById('res-time').innerText = ft;
+    this.genUploadLink(fs, ft);
+  },
+
+  genUploadLink: function(score, time) {
+    const btn = document.getElementById('btn-upload');
+    if(googleFormLink.length < 5) { btn.href = "javascript:alert('老師忘了設表單連結！')"; return; }
+    
+    // 🔥 統一防作弊公式：(分數x31) + (時間x37) + 555
+    let timeInt = Math.floor(parseFloat(time));
+    let sc = (score * 31) + (timeInt * 37) + 555; 
+    
+    let url = googleFormLink
+        .replace(/name|NAME|姓名|王小明/g, encodeURIComponent(this.d.name))
+        .replace(/100|SCORE|分數/g, score)
+        .replace(/code|CODE|驗證碼/g, sc)
+        .replace(/time|TIME|時間/g, time);
+    btn.href = url;
+  },
+
+  upHP: function(){
+      document.getElementById('bar-hero').style.width = Math.max(0, this.d.hh)+'%';
+      document.getElementById('bar-monster').style.width = Math.max(0, this.d.mh)+'%';
+  },
+  
+  sw: function(id){
+      document.querySelectorAll('.container>div').forEach(d=>d.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寒假正負數運算大賽：防作弊版</title>
+<style>
+  :root { --main: #4a90e2; --bg: #e0f7fa; }
+  body { font-family: "微軟正黑體", sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container { background: white; width: 95%; max-width: 500px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; border: 5px solid #b2ebf2; }
+  .btn { display:block; width: 90%; margin: 15px auto; padding: 12px; font-size: 1.2em; border-radius: 50px; cursor: pointer; border: none; text-decoration: none; transition: 0.2s; color: white; }
+  .btn:active { transform: scale(0.95); }
+  .btn-blue { background: var(--main); }
+  .btn-green { background: #2ecc71; box-shadow: 0 4px 0 #27ae60; }
+  .btn-gold { background: #f1c40f; color: #b7950b; font-weight:bold; box-shadow: 0 4px 0 #d4ac0d; }
+  .btn-gray { background: #95a5a6; font-size: 1em; }
+  .hp-bar { height: 12px; background: #ddd; border-radius: 10px; margin-top: 5px; overflow: hidden; }
+  .hp-fill { height: 100%; width: 100%; transition: width 0.3s; }
+  #h-hp { background: #2ecc71; } #m-hp { background: #e74c3c; }
+  .q-box { font-size: 2.5em; font-weight: bold; margin: 20px 0; padding: 20px; background: #f1f8e9; border: 3px dashed #aed581; border-radius: 15px; color:#33691e; }
+  input { font-size: 1.5em; padding: 10px; width: 140px; text-align: center; border: 2px solid #ddd; border-radius: 10px; outline:none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="screen-start">
+    <h1>❄️ 寒假正負數運算大賽</h1>
+    <div style="font-size:3em; margin:15px;">🛡️⚡☃️</div>
+    <p>每天練一點，開學變高手！</p>
+    <input type="text" id="inp-name" placeholder="請輸入真實姓名" style="width:80%; margin-bottom:10px; padding:12px; border-radius:10px; border:2px solid #ccc;">
+    <button class="btn btn-blue" onclick="game.start()">🔥 開始挑戰</button>
+    <a id="btn-rank-home" href="#" target="_blank" class="btn btn-gold">👑 查看神算/勤奮榜</a>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div style="display:flex;justify-content:space-between;">
+      <span id="ui-pname" style="font-weight:bold;color:#0097a7"></span>
+      <span>⏰ <span id="ui-timer">0.0</span>s</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin:15px 0">
+      <div style="width:45%">🛡️<div class="hp-bar"><div id="bar-hero" class="hp-fill" style="width:100%"></div></div></div>
+      <div style="width:45%">☃️<div class="hp-bar"><div id="bar-monster" class="hp-fill" style="width:100%"></div></div></div>
+    </div>
+    <div id="ui-question" class="q-box">...</div>
+    <input type="number" id="inp-ans" placeholder="?" onkeydown="if(event.key==='Enter') game.check()">
+    <br><button class="btn btn-blue" onclick="game.check()">⚔️ 攻擊</button>
+  </div>
+
+  <div id="screen-result" class="hidden">
+    <h2>🎉 戰鬥結束</h2>
+    <p>得分: <strong id="res-score" style="font-size:2em; color:#e74c3c"></strong> / 時間: <span id="res-time"></span>秒</p>
+    <div style="background:#fff3cd; color:#856404; padding:10px; font-size:0.9em; margin:15px 0; border-radius:5px;">
+      👇 先按綠色上傳，再按黃色看排名！
+    </div>
+    <a id="btn-upload" href="#" target="_blank" class="btn btn-green">📤 1. 上傳成績</a>
+    <a id="btn-rank-end" href="#" target="_blank" class="btn btn-gold">👑 2. 查看即時排名</a>
+    <button class="btn btn-gray" onclick="location.reload()">🔄 再挑戰一次</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 🔴 老師請記得把連結貼回來這裡喔！
+// ==========================================
+
+// 1. Google 表單預填連結 (要有 NAME, 100, CODE, TIME)
+const googleFormLink = "https://docs.google.com/forms/d/e/1FAIpQLSc6OwIU_Ao3RiQsFh_lP9S93XNlSlAqiVtlJfDtY2bq6YpWzg/viewform?usp=pp_url&entry.1070217428=NAME&entry.306525902=100&entry.616301393=CODE&entry.440372203=TIME"; 
+
+// 2. Google 試算表共用連結
+const leaderboardLink = "https://docs.google.com/spreadsheets/d/1TyIbrIQSOY4mDIKgpB3-wPYOCwJW_Il5p6HQgDpzs8E/edit?usp=sharing"; 
+
+// ==========================================
+
+function updateRankLinks() {
+    const h = document.getElementById('btn-rank-home');
+    const e = document.getElementById('btn-rank-end');
+    if(leaderboardLink.length > 10) { h.href = leaderboardLink; e.href = leaderboardLink; } 
+    else { let m="javascript:alert('老師尚未設定排行榜連結喔！')"; h.href=m; e.href=m; }
+}
+updateRankLinks();
+
+const game = {
+  d: { score:0, q:0, hh:100, mh:100, ans:0, st:0, ti:null, tq:10, name:'' },
+  start: function() {
+    let n = document.getElementById('inp-name').value.trim();
+    if(!n) return alert('請輸入姓名！');
+    this.d.name = n; document.getElementById('ui-pname').innerText = n;
+    this.sw('screen-game'); this.d.score=0; this.d.q=0; this.d.hh=100; this.d.mh=100;
+    this.d.st=Date.now(); this.upHP();
+    this.d.ti = setInterval(()=>{ document.getElementById('ui-timer').innerText = ((Date.now()-this.d.st)/1000).toFixed(1); }, 100);
+    this.nq();
+  },
+  nq: function() {
+    if(this.d.q >= this.d.tq) { this.end(); return; }
+    this.d.q++;
+    let inp = document.getElementById('inp-ans'); inp.value=''; inp.focus();
+    let n1=this.rn(-15,15), n2=this.rn(-15,15); if(n2===0) n2=2;
+    let t=Math.floor(Math.random()*4), sy='';
+    if(t===0){this.d.a=n1+n2;sy='+'} else if(t===1){this.d.a=n1-n2;sy='-'} else if(t===2){this.d.a=n1*n2;sy='×'} else{let p=n1*n2;this.d.a=n1;n1=p;sy='÷'}
+    let s1=n1<0?`(${n1})`:n1, s2=n2<0?`(${n2})`:n2;
+    document.getElementById('ui-question').innerText = `${s1} ${sy} ${s2} = ?`;
+  },
+  check: function() {
+    let v = parseInt(document.getElementById('inp-ans').value);
+    if(isNaN(v)) return;
+    if(v === this.d.a) { this.d.score+=10; this.d.mh-=10; } else { this.d.hh-=10; alert('錯囉! 答案: '+this.d.a); }
+    this.upHP(); this.nq();
+  },
+  end: function() {
+    clearInterval(this.d.ti); this.sw('screen-result');
+    let ft = ((Date.now()-this.d.st)/1000).toFixed(1);
+    let fs = this.d.score;
+    document.getElementById('res-score').innerText = fs;
+    document.getElementById('res-time').innerText = ft;
+    this.genUploadLink(fs, ft);
+  },
+  genUploadLink: function(score, time) {
+    const btn = document.getElementById('btn-upload');
+    if(googleFormLink.length < 10) { btn.href = "javascript:alert('老師請設定表單連結！')"; return; }
+    
+    // 🔥 【關鍵修改】新的防作弊公式：把時間(取整數)也加進去算！
+    // 公式： (分數 x 31) + (時間整數 x 37) + 555
+    let timeInt = Math.floor(parseFloat(time)); 
+    let sc = (score * 31) + (timeInt * 37) + 555;
+
+    let url = googleFormLink
+        .replace(/name|NAME|姓名|王小明/g, encodeURIComponent(this.d.name))
+        .replace(/100|SCORE|分數/g, score)
+        .replace(/code|CODE|驗證碼/g, sc)
+        .replace(/time|TIME|時間/g, time);
+    btn.href = url;
+  },
+  rn: function(min,max){return Math.floor(Math.random()*(max-min+1))+min},
+  upHP: function(){document.getElementById('bar-hero').style.width=this.d.hh+'%';document.getElementById('bar-monster').style.width=this.d.mh+'%'},
+  sw: function(id){document.querySelectorAll('.container>div').forEach(d=>d.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+};
+</script>
+</body>
+</html>

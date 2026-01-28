@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>國一英文：單字語音聽寫王 (修正版)</title>
+<style>
+  :root { --main: #2e86c1; --accent: #f1c40f; --bg: #eaf2f8; --wrong: #e74c3c; }
+  body { font-family: "微軟正黑體", "Segoe UI", sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container { background: white; width: 95%; max-width: 600px; padding: 25px; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); text-align: center; border-top: 8px solid var(--main); }
+  
+  .btn { display:block; width: 100%; margin: 15px 0; padding: 15px; font-size: 1.2em; border-radius: 50px; cursor: pointer; border: none; color: white; transition: 0.2s; font-weight:bold; text-decoration: none; box-shadow: 0 4px 0 rgba(0,0,0,0.2);}
+  .btn:active { transform: translateY(4px); box-shadow: none; }
+  .btn-blue { background: var(--main); }
+  .btn-gold { background: var(--accent); color: #7f6000; }
+  .btn-gray { background: #95a5a6; }
+
+  /* 題目卡片 */
+  .q-box { 
+    background: #fff; border: 3px dashed #aed6f1; border-radius: 15px;
+    padding: 20px; margin: 20px 0; position: relative;
+  }
+  .q-chinese { font-size: 2.2em; font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+  
+  /* 🔥 修改這裡：提示字變大、變清楚 */
+  .q-hint { 
+    color: #e67e22; /* 改成橘色比較顯眼 */
+    font-size: 2.5em; /* 字體放大 2.5 倍 */
+    font-family: 'Courier New', monospace; /* 等寬字體 */
+    font-weight: bold; 
+    letter-spacing: 5px; /* 字母間距拉寬 */
+    background: #fdf2e9;
+    padding: 10px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-top: 5px;
+  }
+
+  /* 輸入框 */
+  input { 
+    font-size: 2em; padding: 10px; width: 90%; text-align: center; 
+    border: none; border-bottom: 4px solid #bdc3c7; outline:none; 
+    font-family: 'Verdana', sans-serif; color: var(--main); background: transparent;
+    transition: 0.3s;
+  }
+  input:focus { border-color: var(--main); }
+  
+  .hidden { display: none !important; }
+  
+  /* 狀態列 */
+  .status-bar { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 1.1em; color: #7f8c8d; font-weight: bold; }
+  .progress-dots { display: flex; gap: 4px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap;}
+  .dot { width: 10px; height: 10px; background: #e0e0e0; border-radius: 50%; transition: 0.3s; }
+  .dot.done { background: #2ecc71; transform: scale(1.2); }
+  .dot.wrong { background: var(--wrong); }
+
+  /* 喇叭按鈕 */
+  .speaker-icon { cursor: pointer; font-size: 2em; position: absolute; top: 5px; right: 10px; opacity: 0.6; }
+  .speaker-icon:hover { opacity: 1; transform: scale(1.1); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="screen-start">
+    <h1 style="color:var(--main); margin-bottom:10px;">🇬🇧 單字聽寫王</h1>
+    <p style="color:#7f8c8d">範圍：國一上 (L1~L6)</p>
+    <div style="font-size:4em; margin:20px;">🎧🔠🏆</div>
+    
+    <input type="text" id="inp-name" placeholder="請輸入班級座號姓名" style="font-size:1.2em; border:2px solid #ccc; border-radius:10px;">
+    <br><br>
+    <button class="btn btn-blue" onclick="game.start()">🚀 Start (隨機抽25題)</button>
+    <p style="color:red; font-size:0.8em;">* 請確認喇叭已開啟，按 Start 後會有聲音</p>
+    <a id="btn-rank-home" href="#" target="_blank" class="btn btn-gold">📊 查看排行榜</a>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div class="status-bar">
+      <span id="ui-pname"></span>
+      <span style="color:#e74c3c">⏱️ <span id="ui-timer">0.0</span>s</span>
+    </div>
+    <div id="ui-dots" class="progress-dots"></div>
+    <div style="text-align: right; font-size: 0.9em; color: #999;">Q: <span id="ui-idx">1</span> / 25</div>
+
+    <div class="q-box">
+        <div class="speaker-icon" onclick="game.speakCurrent()" title="再聽一次">🔊</div>
+        <div id="ui-q-cn" class="q-chinese">...</div>
+        <div id="ui-q-hint" class="q-hint">...</div>
+    </div>
+    
+    <input type="text" id="inp-ans" placeholder="輸入單字..." autocomplete="off" onkeydown="if(event.key==='Enter') game.check()">
+    <br>
+    <button class="btn btn-blue" onclick="game.check()">✅ 送出 & 聽發音</button>
+  </div>
+
+  <div id="screen-result" class="hidden">
+    <h2>🎉 Challenge Complete!</h2>
+    <div style="background:#f8f9fa; padding:20px; border-radius:15px; margin:20px 0;">
+      <p style="margin:0; color:#999">Score</p>
+      <div id="res-score" style="font-size:4em; font-weight:bold; color:#e74c3c; line-height:1.2">0</div>
+      <p style="margin-top:10px; color:#333">Time: <span id="res-time" style="font-weight:bold"></span> s</p>
+    </div>
+    
+    <a id="btn-upload" href="#" target="_blank" class="btn btn-blue">📤 1. 上傳成績</a>
+    <a id="btn-rank-end" href="#" target="_blank" class="btn btn-gold">📊 2. 查看排名</a>
+    <button class="btn btn-gray" onclick="location.reload()">🔄 再玩一次</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 🟢 老師的單字庫 (L1-L6)
+// ==========================================
+const vocabDB = [
+    // === Lesson 1 ===
+    { q: "家庭", a: "family" }, { q: "丈夫", a: "husband" }, { q: "妻子", a: "wife" },
+    { q: "也;太", a: "too" }, { q: "消息;新聞", a: "news" }, { q: "問題", a: "problem" },
+    { q: "嚴格的", a: "strict" }, { q: "國中", a: "junior high school" }, { q: "溫暖的", a: "warm" },
+    { q: "農夫", a: "farmer" }, { q: "廚師;煮", a: "cook" }, { q: "護理師", a: "nurse" },
+    { q: "美麗的", a: "beautiful" }, { q: "女人", a: "woman" }, { q: "醫生", a: "doctor" },
+    { q: "高中", a: "senior high school" }, { q: "寵物", a: "pet" }, { q: "可愛的", a: "cute" },
+    { q: "好的;令人愉快的", a: "nice" }, { q: "再一次", a: "again" }, { q: "叔叔;伯父", a: "uncle" },
+    { q: "阿姨;姑姑", a: "aunt" }, { q: "堂(表)兄弟姊妹", a: "cousin" }, { q: "兒子", a: "son" },
+    { q: "女兒", a: "daughter" }, { q: "雙親之一", a: "parent" }, { q: "孩子(單數)", a: "child" },
+    { q: "孩子(複數)", a: "children" }, { q: "年輕的", a: "young" }, { q: "男人", a: "man" },
+    { q: "英俊的", a: "handsome" }, { q: "我們的", a: "our" }, { q: "體育 (縮寫)", a: "PE" },
+    { q: "真地", a: "really" }, { q: "教室", a: "classroom" }, { q: "一樣的", a: "same" }, { q: "班級", a: "class" },
+
+    // === Lesson 2 ===
+    { q: "猴子", a: "monkey" }, { q: "狐狸", a: "fox" }, { q: "綿羊", a: "sheep" },
+    { q: "老虎", a: "tiger" }, { q: "斑馬", a: "zebra" }, { q: "獅子", a: "lion" },
+    { q: "老鼠(單數)", a: "mouse" }, { q: "老鼠(複數)", a: "mice" }, { q: "熊", a: "bear" },
+    { q: "電影院", a: "movie theater" }, { q: "中國的;中文", a: "Chinese" }, { q: "動物", a: "animal" },
+    { q: "符號;跡象", a: "sign" }, { q: "大老鼠", a: "rat" }, { q: "公牛", a: "ox" },
+    { q: "兔子", a: "rabbit" }, { q: "龍", a: "dragon" }, { q: "蛇", a: "snake" },
+    { q: "馬", a: "horse" }, { q: "山羊", a: "goat" }, { q: "公雞", a: "rooster" },
+    { q: "聰明的", a: "smart" }, { q: "充滿活力的", a: "energetic" }, { q: "真的;真實的", a: "true" },
+    { q: "難怪", a: "no wonder" }, { q: "人們", a: "people" }, { q: "人緣好的人", a: "people person" },
+
+    // === Lesson 3 ===
+    { q: "客廳", a: "living room" }, { q: "臥室", a: "bedroom" }, { q: "浴室", a: "bathroom" },
+    { q: "飯廳", a: "dining room" }, { q: "在...後面", a: "behind" }, { q: "在...前面", a: "in front of" },
+    { q: "在...之間", a: "between" }, { q: "在...旁邊(n開頭)", a: "next to" }, { q: "在...附近", a: "near" },
+    { q: "請", a: "please" }, { q: "房子", a: "house" }, { q: "安靜的", a: "quiet" },
+    { q: "風格", a: "style" }, { q: "想法;點子", a: "idea" }, { q: "我們一起...吧", a: "let's" },
+    { q: "獲得;拿", a: "get" }, { q: "一些", a: "some" }, { q: "工具", a: "tool" },
+    { q: "智慧型手機", a: "smartphone" }, { q: "步驟", a: "step" }, { q: "上傳", a: "upload" },
+    { q: "相片", a: "photo" }, { q: "選擇", a: "choose" }, { q: "種類;類型", a: "type" },
+    { q: "主題", a: "theme" }, { q: "等待", a: "wait" }, { q: "昂貴的", a: "expensive" },
+    { q: "與...在一起;用", a: "with" }, { q: "問題", a: "question" }, { q: "我了解了", a: "I see" },
+    { q: "柔軟的", a: "soft" }, { q: "硬的;困難的", a: "hard" }, { q: "事實上", a: "in fact" },
+    { q: "圍繞;到處", a: "around" }, { q: "世界", a: "world" }, { q: "廚房", a: "kitchen" },
+    { q: "在...旁邊(b開頭)", a: "beside" }, { q: "冰", a: "ice" }, { q: "裡面", a: "inside" }, { q: "毛毯", a: "blanket" },
+
+    // === Lesson 4 ===
+    { q: "聽", a: "listen" }, { q: "聲音", a: "voice" }, { q: "站起來", a: "stand up" },
+    { q: "坐下", a: "sit down" }, { q: "拍照", a: "take a photo" }, { q: "製作", a: "make" },
+    { q: "任何", a: "any" }, { q: "噪音", a: "noise" }, { q: "不能;不會", a: "can't" },
+    { q: "說話;談話", a: "talk" }, { q: "吵鬧的", a: "noisy" }, { q: "晚的", a: "late" },
+    { q: "早的", a: "early" }, { q: "人行道", a: "sidewalk" }, { q: "歌曲", a: "song" },
+    { q: "查看", a: "check out" }, { q: "跨越", a: "cross" }, { q: "道路", a: "road" },
+    { q: "小心", a: "watch out" }, { q: "真的;真實的", a: "real" }, { q: "一直;總是", a: "all the time" },
+    { q: "紅綠燈", a: "traffic lights" }, { q: "地面", a: "ground" }, { q: "設計", a: "design" },
+    { q: "使用者", a: "user" }, { q: "下載", a: "download" }, { q: "警告", a: "warn" },
+    { q: "迎面而來的", a: "oncoming" }, { q: "斑馬線", a: "crosswalk" }, { q: "而且;也", a: "also" },
+    { q: "美國", a: "the USA" }, { q: "特別的", a: "special" }, { q: "車道;小路", a: "lane" },
+    { q: "方式;方法;路", a: "way" }, { q: "其他的", a: "other" },
+
+    // === Lesson 5 ===
+    { q: "星期;週", a: "week" }, { q: "星期一", a: "Monday" }, { q: "星期二", a: "Tuesday" },
+    { q: "星期三", a: "Wednesday" }, { q: "籃球", a: "basketball" }, { q: "星期四", a: "Thursday" },
+    { q: "星期五", a: "Friday" }, { q: "星期六", a: "Saturday" }, { q: "生日", a: "birthday" },
+    { q: "派對", a: "party" }, { q: "星期日", a: "Sunday" }, { q: "日;天", a: "day" },
+    { q: "週末", a: "weekend" }, { q: "中午", a: "noon" }, { q: "醒來", a: "wake up" },
+    { q: "尋找", a: "look for" }, { q: "快一點", a: "hurry up" }, { q: "順帶一提", a: "by the way" },
+    { q: "參加;加入", a: "join" }, { q: "團體", a: "group" }, { q: "聊天", a: "chat" },
+    { q: "今晚", a: "tonight" }, { q: "會議;會面", a: "meeting" }, { q: "下午", a: "p.m." },
+    { q: "生活;生命", a: "life" }, { q: "準備", a: "prepare" }, { q: "點鐘", a: "o'clock" },
+    { q: "每個人", a: "everyone" }, { q: "上午", a: "a.m." }, { q: "城市", a: "city" },
+    { q: "說", a: "say" }, { q: "蹺蹺板", a: "seesaw" }, { q: "架子", a: "shelf" },
+    { q: "照耀", a: "shine" }, { q: "尺寸", a: "size" }, { q: "溜滑梯;滑動", a: "slide" },
+
+    // === Lesson 6 ===
+    { q: "大門", a: "gate" }, { q: "運動場", a: "sports field" }, { q: "籃球場", a: "basketball court" },
+    { q: "廁所", a: "restroom" }, { q: "圖書館", a: "library" }, { q: "遊樂場", a: "playground" },
+    { q: "盪鞦韆", a: "swing" }, { q: "花園", a: "garden" }, { q: "籃子", a: "basket" },
+    { q: "休息", a: "rest" }, { q: "帶...參觀", a: "show around" }, { q: "建築物", a: "building" },
+    { q: "體育館", a: "gym" }, { q: "鍛鍊身體", a: "work out" }, { q: "放學後", a: "after school" },
+    { q: "大的", a: "large" }, { q: "同班同學", a: "classmate" }, { q: "放置", a: "put" },
+    { q: "外面", a: "outside" }, { q: "擔心", a: "worry" }, { q: "穿;戴", a: "wear" },
+    { q: "仍然", a: "still" }, { q: "找到", a: "find" }, { q: "腳(複數)", a: "feet" },
+    { q: "飢餓的", a: "hungry" }, { q: "三明治", a: "sandwich" }, { q: "適應環境", a: "find one's feet" }
+];
+
+const targetQ = 25; 
+// ==========================================
+// 🔴 老師請填入連結 
+const googleFormLink = "https://docs.google.com/forms/d/e/1FAIpQLSdy8saOK3laAlSxLH2OpS0IGyrqxnYTXP8VtX5xn8ZAH7Qahw/viewform?usp=pp_url&entry.1885417554=NAME&entry.1770921429=100&entry.522661060=CODE&entry.161834818=TIME"; 
+const leaderboardLink = "https://docs.google.com/spreadsheets/d/1IZhQiVH_mtRe8NzR2vbTfeqHzTxEWzaQQZsHAoFx3uM/edit?usp=sharing"; 
+// ==========================================
+
+function updateLinks() {
+    const h = document.getElementById('btn-rank-home');
+    const e = document.getElementById('btn-rank-end');
+    if(leaderboardLink.length > 5) { h.href = leaderboardLink; e.href = leaderboardLink; }
+    else { let m="javascript:alert('老師尚未設定連結！')"; h.href=m; e.href=m; }
+}
+updateLinks();
+
+// 🔊 發音引擎 (修復版)
+function speak(text) {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // 🔴 1. 先卡掉之前的聲音，避免卡住
+        let msg = new SpeechSynthesisUtterance();
+        msg.text = text;
+        msg.lang = 'en-US'; // 設定語言
+        msg.rate = 0.8;     // 語速
+        msg.volume = 1.0;   // 🔴 2. 確保音量最大
+        window.speechSynthesis.speak(msg);
+    }
+}
+
+const game = {
+  d: { score:0, idx:0, list:[], st:0, ti:null, name:'' },
+  
+  start: function() {
+    let n = document.getElementById('inp-name').value.trim();
+    if(!n) return alert('Please enter your name!');
+    
+    // 🔥 3. 強制啟動音效引擎 (解決瀏覽器阻擋問題)
+    // 讓瀏覽器知道使用者有點擊動作，並播放一個空音訊
+    if ('speechSynthesis' in window) {
+        let dummy = new SpeechSynthesisUtterance('');
+        window.speechSynthesis.speak(dummy);
+    }
+
+    // 🎲 隨機選題
+    let pool = [...vocabDB];
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.d.list = pool.slice(0, targetQ);
+    
+    this.d.name = n; document.getElementById('ui-pname').innerText = n;
+    this.sw('screen-game'); 
+    this.d.score=0; this.d.idx=0; 
+    this.d.st=Date.now();
+    
+    // 繪製進度點
+    let html = "";
+    for(let i=0; i<this.d.list.length; i++) html += `<div class="dot" id="dot-${i}"></div>`;
+    document.getElementById('ui-dots').innerHTML = html;
+
+    if(this.d.ti) clearInterval(this.d.ti);
+    this.d.ti = setInterval(()=>{ document.getElementById('ui-timer').innerText = ((Date.now()-this.d.st)/1000).toFixed(1); }, 100);
+    this.showQ();
+  },
+
+  showQ: function() {
+    if(this.d.idx >= this.d.list.length) { this.end(); return; }
+    
+    let item = this.d.list[this.d.idx];
+    document.getElementById('ui-idx').innerText = this.d.idx + 1;
+    
+    document.getElementById('ui-q-cn').innerText = item.q;
+    
+    // 🔥 提示字體放大處理
+    let ans = item.a;
+    let hint = "";
+    if(ans.length > 2) {
+        let hidden = ans.split('').map((char, index) => {
+            if (index === 0 || index === ans.length - 1) return char; 
+            if (char === ' ') return ' '; 
+            return '_';
+        }).join(' '); // 增加字母間空格
+        hint = hidden;
+    } else {
+        hint = "_ _";
+    }
+    document.getElementById('ui-q-hint').innerText = hint;
+    
+    let inp = document.getElementById('inp-ans'); 
+    inp.value=''; inp.focus();
+  },
+
+  speakCurrent: function() {
+      if(this.d.list[this.d.idx]) {
+          speak(this.d.list[this.d.idx].a);
+      }
+  },
+
+  check: function() {
+    let inp = document.getElementById('inp-ans');
+    let userAns = inp.value.trim().toLowerCase(); 
+    let correctAns = this.d.list[this.d.idx].a.toLowerCase();
+    let displayAns = this.d.list[this.d.idx].a; 
+    let dot = document.getElementById(`dot-${this.d.idx}`);
+
+    // 🔥 播放聲音
+    speak(displayAns);
+
+    if(userAns === correctAns) { 
+        this.d.score += 4; 
+        dot.classList.add('done');
+        setTimeout(() => this.next(), 800); 
+    } else { 
+        dot.classList.add('wrong');
+        alert(`❌ Oops!\nCorrect: ${displayAns}`);
+        this.next();
+    }
+  },
+  
+  next: function() {
+      this.d.idx++;
+      this.showQ();
+  },
+
+  end: function() {
+    clearInterval(this.d.ti); 
+    this.sw('screen-result');
+    
+    let fs = this.d.score;
+    let ft = ((Date.now()-this.d.st)/1000).toFixed(1);
+    
+    document.getElementById('res-score').innerText = fs;
+    document.getElementById('res-time').innerText = ft;
+    this.genUploadLink(fs, ft);
+  },
+
+  genUploadLink: function(score, time) {
+    const btn = document.getElementById('btn-upload');
+    if(googleFormLink.length < 5) { btn.href = "javascript:alert('老師忘了設連結！')"; return; }
+    
+    let timeInt = Math.floor(parseFloat(time));
+    let sc = (score * 31) + (timeInt * 37) + 555; 
+    
+    let url = googleFormLink
+        .replace(/name|NAME|姓名/g, encodeURIComponent(this.d.name))
+        .replace(/100|SCORE|分數/g, score)
+        .replace(/code|CODE|驗證碼/g, sc)
+        .replace(/time|TIME|時間/g, time);
+    btn.href = url;
+  },
+  
+  sw: function(id){
+      document.querySelectorAll('.container>div').forEach(d=>d.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+  }
+};
+</script>
+</body>
+</html>

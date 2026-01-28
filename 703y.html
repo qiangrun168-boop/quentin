@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>國一數學：指數律無限挑戰 (題庫修正版)</title>
+<style>
+  :root { --main: #673ab7; --bg: #ede7f6; }
+  body { font-family: "微軟正黑體", sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container { background: white; width: 95%; max-width: 500px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; border: 5px solid #d1c4e9; }
+  .btn { display:block; width: 90%; margin: 15px auto; padding: 12px; font-size: 1.2em; border-radius: 50px; cursor: pointer; border: none; text-decoration: none; transition: 0.2s; color: white; }
+  .btn:active { transform: scale(0.95); }
+  .btn-blue { background: var(--main); }
+  .btn-green { background: #2ecc71; box-shadow: 0 4px 0 #27ae60; }
+  .btn-gold { background: #f1c40f; color: #b7950b; font-weight:bold; box-shadow: 0 4px 0 #d4ac0d; }
+  .btn-gray { background: #95a5a6; font-size: 1em; }
+  .hp-bar { height: 12px; background: #ddd; border-radius: 10px; margin-top: 5px; overflow: hidden; }
+  .hp-fill { height: 100%; width: 100%; transition: width 0.3s; }
+  #h-hp { background: #2ecc71; } #m-hp { background: #e74c3c; }
+  
+  .q-box { font-size: 2.2em; font-weight: bold; margin: 20px 0; padding: 20px; background: #f3e5f5; border: 3px dashed #ce93d8; border-radius: 15px; color:#4a148c; line-height: 1.5; }
+  sup { font-size: 0.6em; color: #d81b60; vertical-align: super; }
+  input { font-size: 1.5em; padding: 10px; width: 140px; text-align: center; border: 2px solid #ddd; border-radius: 10px; outline:none; }
+  .hidden { display: none !important; }
+  .hint { font-size: 0.9em; color: #666; margin-top: 5px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="screen-start">
+    <h1>🚀 指數律無限挑戰</h1>
+    <div style="font-size:3em; margin:15px;">🎲⚡♾️</div>
+    <p>題目隨機生成，拒絕猜答案！<br>看看你能連續答對幾題？</p>
+    <input type="text" id="inp-name" placeholder="請輸入姓名" style="width:80%; margin-bottom:10px; padding:12px; border-radius:10px; border:2px solid #ccc;">
+    <button class="btn btn-blue" onclick="game.start()">🔥 開始挑戰 (共10題)</button>
+    <a id="btn-rank-home" href="#" target="_blank" class="btn btn-gold">👑 查看排行榜</a>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div style="display:flex;justify-content:space-between;">
+      <span id="ui-pname" style="font-weight:bold;color:#5e35b1"></span>
+      <span>⏰ <span id="ui-timer">0.0</span>s</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin:15px 0">
+      <div style="width:45%">🛡️<div class="hp-bar"><div id="bar-hero" class="hp-fill" style="width:100%"></div></div></div>
+      <div style="width:45%">👾<div class="hp-bar"><div id="bar-monster" class="hp-fill" style="width:100%"></div></div></div>
+    </div>
+    <div style="text-align:right; font-size:0.9em; color:#888;">進度: <span id="ui-progress">1</span>/10</div>
+    <div id="ui-question" class="q-box">...</div>
+    <div id="ui-hint" class="hint">請輸入 ? 的數字</div>
+    <br>
+    <input type="text" id="inp-ans" placeholder="?" onkeydown="if(event.key==='Enter') game.check()">
+    <br><button class="btn btn-blue" onclick="game.check()">⚔️ 攻擊</button>
+  </div>
+
+  <div id="screen-result" class="hidden">
+    <h2>🎉 挑戰完成</h2>
+    <p>得分: <strong id="res-score" style="font-size:2em; color:#e74c3c"></strong> / 時間: <span id="res-time"></span>秒</p>
+    <div style="background:#fff3cd; color:#856404; padding:10px; font-size:0.9em; margin:15px 0; border-radius:5px;">
+      👇 記得先上傳，再看排名！
+    </div>
+    <a id="btn-upload" href="#" target="_blank" class="btn btn-green">📤 1. 上傳成績</a>
+    <a id="btn-rank-end" href="#" target="_blank" class="btn btn-gold">👑 2. 查看即時排名</a>
+    <button class="btn btn-gray" onclick="location.reload()">🔄 再挑戰一次</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 🔴 老師請更新連結 (維持您原本的連結即可)
+// ==========================================
+
+const googleFormLink = "https://docs.google.com/forms/d/e/1FAIpQLSeZbzrQgiiSq4Gd565eeUzk6aa-1mAeRCdaF_B1x5GcgZo9bw/viewform?usp=pp_url&entry.154064145=NAME&entry.471434894=100&entry.1119388611=CODE&entry.1370795658=TIME"; 
+const leaderboardLink = "https://docs.google.com/spreadsheets/d/12vMqGu_xFAilWDFu-atqrrF4togWUtGtRQnQeOvv9cM/edit?usp=sharing"; 
+
+// ==========================================
+
+function updateRankLinks() {
+    const h = document.getElementById('btn-rank-home');
+    const e = document.getElementById('btn-rank-end');
+    if(leaderboardLink.length > 10) { h.href = leaderboardLink; e.href = leaderboardLink; } 
+    else { let m="javascript:alert('老師尚未設定排行榜連結喔！')"; h.href=m; e.href=m; }
+}
+updateRankLinks();
+
+// 🎲 題庫引擎 (已修正：大幅減少答案為1的情況)
+const questionGenerator = {
+    rn: function(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; },
+    
+    generate: function() {
+        let type = this.rn(1, 5); 
+        let qStr = "", ans = 0, hint = "請輸入 ? 的數值";
+        let base = this.rn(2, 9); 
+
+        if (type === 1) { 
+            // 題型1：相乘 (指數相加) a^m * a^n
+            let m = this.rn(2, 6);
+            let n = this.rn(2, 6);
+            qStr = `${base}<sup>${m}</sup> × ${base}<sup>${n}</sup> = ${base}<sup>?</sup>`;
+            ans = m + n;
+        } 
+        else if (type === 2) { 
+            // 題型2：相除 (指數相減) - 確保答案不為0
+            let n = this.rn(2, 5);
+            let diff = this.rn(2, 6); // 差值至少為2，避免答案是1
+            let m = n + diff; 
+            qStr = `${base}<sup>${m}</sup> ÷ ${base}<sup>${n}</sup> = ${base}<sup>?</sup>`;
+            ans = diff;
+        } 
+        else if (type === 3) { 
+            // 題型3：次方再次方 (指數相乘)
+            let m = this.rn(2, 4);
+            let n = this.rn(2, 4);
+            qStr = `(${base}<sup>${m}</sup>)<sup>${n}</sup> = ${base}<sup>?</sup>`;
+            ans = m * n;
+        } 
+        else if (type === 4) { 
+            // 題型4：指數分配律
+            let b2 = this.rn(2, 5);
+            if(base > 5) base = this.rn(2, 4);
+            let n = this.rn(2, 5);
+            qStr = `${base}<sup>${n}</sup> × ${b2}<sup>${n}</sup> = (?)<sup>${n}</sup>`;
+            ans = base * b2;
+            hint = "請輸入底數";
+        } 
+        else {
+            // 🔥 題型5 (修正版)：混合運算 a^m * a^n / a^k
+            // 讓學生練習三個數字的加減，且避免答案等於1
+            let m = this.rn(2, 5);
+            let n = this.rn(2, 5);
+            // 確保 k 比 m+n 小，且至少小 2，這樣答案才不會是 0 或 1
+            let maxK = (m + n) - 2; 
+            if (maxK < 1) maxK = 1; // 防呆
+            let k = this.rn(1, maxK);
+
+            qStr = `${base}<sup>${m}</sup> × ${base}<sup>${n}</sup> ÷ ${base}<sup>${k}</sup> = ${base}<sup>?</sup>`;
+            ans = m + n - k;
+            hint = "先乘再除 (指數先加後減)";
+        }
+
+        return { q: qStr, a: ans, h: hint };
+    }
+};
+
+const game = {
+  d: { score:0, qIdx:0, hh:100, mh:100, currQ:null, st:0, ti:null, totalQ:10, name:'' }, 
+  start: function() {
+    let n = document.getElementById('inp-name').value.trim();
+    if(!n) return alert('請輸入姓名！');
+    this.d.name = n; document.getElementById('ui-pname').innerText = n;
+    this.sw('screen-game'); 
+    this.d.score=0; this.d.qIdx=0; this.d.hh=100; this.d.mh=100;
+    this.d.st=Date.now(); this.upHP();
+    if(this.d.ti) clearInterval(this.d.ti);
+    this.d.ti = setInterval(()=>{ document.getElementById('ui-timer').innerText = ((Date.now()-this.d.st)/1000).toFixed(1); }, 100);
+    this.nq();
+  },
+  nq: function() {
+    if(this.d.qIdx >= this.d.totalQ) { this.end(); return; }
+    
+    this.d.currQ = questionGenerator.generate();
+    this.d.qIdx++; 
+
+    document.getElementById('ui-progress').innerText = this.d.qIdx;
+    let inp = document.getElementById('inp-ans'); 
+    inp.value=''; 
+    inp.focus();
+    
+    document.getElementById('ui-question').innerHTML = this.d.currQ.q;
+    document.getElementById('ui-hint').innerText = this.d.currQ.h;
+  },
+  check: function() {
+    let inp = document.getElementById('inp-ans');
+    let v = parseInt(inp.value.trim()); 
+    if(isNaN(v)) return;
+
+    if(v === this.d.currQ.a) { 
+        this.d.score += 10; 
+        this.d.mh -= (100 / this.d.totalQ); 
+    } else { 
+        this.d.hh -= 10; 
+        alert('答錯囉!\n正確答案是: ' + this.d.currQ.a); 
+    }
+    this.upHP(); 
+    this.nq();
+  },
+  end: function() {
+    clearInterval(this.d.ti); 
+    this.sw('screen-result');
+    let ft = ((Date.now()-this.d.st)/1000).toFixed(1);
+    let fs = this.d.score;
+    document.getElementById('res-score').innerText = fs;
+    document.getElementById('res-time').innerText = ft;
+    this.genUploadLink(fs, ft);
+  },
+  genUploadLink: function(score, time) {
+    const btn = document.getElementById('btn-upload');
+    if(googleFormLink.length < 10) { btn.href = "javascript:alert('老師請設定表單連結！')"; return; }
+    
+    // 🔥 防作弊公式
+    let timeInt = Math.floor(parseFloat(time));
+    let sc = (score * 31) + (timeInt * 37) + 555;
+    
+    let url = googleFormLink
+        .replace(/name|NAME|姓名|王小明/g, encodeURIComponent(this.d.name))
+        .replace(/100|SCORE|分數/g, score)
+        .replace(/code|CODE|驗證碼/g, sc)
+        .replace(/time|TIME|時間/g, time);
+    btn.href = url;
+  },
+  upHP: function(){
+      document.getElementById('bar-hero').style.width=Math.max(0, this.d.hh)+'%';
+      document.getElementById('bar-monster').style.width=Math.max(0, this.d.mh)+'%';
+  },
+  sw: function(id){
+      document.querySelectorAll('.container>div').forEach(d=>d.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+  }
+};
+</script>
+</body>
+</html>

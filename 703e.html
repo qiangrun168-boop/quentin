@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移項法則：觀念特訓 (Lv4加強版)</title>
+<style>
+  :root{--main:#4a90e2;--bg:#e3f2fd}
+  body{font-family:"Times New Roman","微軟正黑體",sans-serif;background:var(--bg);margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh}
+  .container{background:white;width:95%;max-width:600px;padding:25px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.15);text-align:center;border:4px solid #90caf9}
+  .btn{display:block;width:100%;margin:10px auto;padding:15px;font-size:1.3em;border-radius:15px;cursor:pointer;border:none;transition:0.2s;color:white;font-weight:bold;font-family:"微軟正黑體";text-decoration:none}
+  .btn:active{transform:translateY(4px)}
+  .btn-blue{background:var(--main);box-shadow:0 4px 0 #1565c0}
+  .btn-green{background:#2ecc71;box-shadow:0 4px 0 #1b5e20}
+  .btn-gold{background:#f1c40f;color:#b7950b;box-shadow:0 4px 0 #f57f17}
+  .btn-red{background:#ef5350;color:white;box-shadow:0 4px 0 #c62828}
+  .btn-gray{background:#95a5a6;box-shadow:0 4px 0 #546e7a}
+  
+  /* 選項容器 */
+  .opt-container{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+  
+  /* 選項按鈕 (稍微調小一點間距，以免4個選項塞不下) */
+  .btn-opt{background:white;color:#333;border:3px solid #ddd;padding:8px;font-size:1.6em;border-radius:12px;cursor:pointer;transition:0.1s;font-family:'Times New Roman',serif;font-weight:bold;box-shadow:0 5px 0 #ccc;display:flex;align-items:center;justify-content:center;min-height:70px}
+  .btn-opt:hover{background:#f1f8e9;border-color:var(--main);color:var(--main)}
+  .btn-opt:active{transform:translateY(4px);box-shadow:none}
+  
+  .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 5px;font-size:0.9em}
+  .frac .top{border-bottom:2px solid currentColor;display:block;padding:1px 5px}
+  .frac .bottom{display:block;padding:1px 5px}
+  .q-box{font-size:2.5em;font-weight:bold;margin:15px 0;padding:20px;background:#fff3e0;border:3px dashed #ffb74d;border-radius:15px;color:#e65100;font-family:'Times New Roman',serif;letter-spacing:1px;display:flex;align-items:center;justify-content:center;min-height:100px}
+  .hp-bar{height:15px;background:#eee;border-radius:10px;margin-top:8px;overflow:hidden;border:1px solid #ccc}
+  .hp-fill{height:100%;width:100%;transition:width 0.4s ease-out}
+  #h-hp{background:#2ecc71}#m-hp{background:#ff5252}
+  input{font-size:1.3em;padding:12px;width:70%;text-align:center;border:2px solid #bbb;border-radius:10px;margin-bottom:15px}
+  .hidden{display:none!important}
+  .hint-text{color:#555;font-size:1.1em;margin-bottom:5px;background:#e8f5e9;display:inline-block;padding:5px 15px;border-radius:20px;font-family:"微軟正黑體"}
+  .level-badge{font-size:0.8em;padding:3px 8px;border-radius:4px;color:white;vertical-align:middle;margin-left:10px;font-family:"微軟正黑體"}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="screen-start">
+    <h1>🛡️ 移項法則觀念戰</h1>
+    <div style="font-size:3.5em; margin:20px;">⚔️🐲</div>
+    <p style="font-size:1.1em; color:#555; font-family:'微軟正黑體'">
+      分數型移項與兩步驟運算<br>
+      <span style="color:#d32f2f;font-weight:bold;">選出正確的第一步！</span>
+    </p>
+    <input type="text" id="inp-name" placeholder="請輸入姓名" maxlength="10">
+    
+    <button class="btn btn-blue" onclick="game.start()">🔥 開始挑戰 (共20題)</button>
+    
+    <a id="btn-rank-divine" href="#" target="_blank" class="btn btn-gold">🏆 查看神算榜 (Top 20)</a>
+    <a id="btn-rank-diligence" href="#" target="_blank" class="btn btn-red">🔥 查看勤奮榜 (次數)</a>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div style="display:flex;justify-content:space-between; align-items:center;">
+      <div>
+        <span id="ui-pname" style="font-weight:bold;color:#0277bd;font-size:1.2em;font-family:'微軟正黑體'"></span>
+        <span id="ui-level" class="level-badge" style="background:#888">Lv.1</span>
+      </div>
+      <span style="background:#eee;padding:5px 12px;border-radius:20px;font-weight:bold;">⏰ <span id="ui-timer">0.0</span>s</span>
+    </div>
+    
+    <div style="display:flex;justify-content:space-between;margin:15px 0">
+      <div style="width:45%">🛡️ <span style="font-family:'微軟正黑體'">勇者</span><div class="hp-bar"><div id="bar-hero" class="hp-fill" style="width:100%"></div></div></div>
+      <div style="width:45%">🐲 <span style="font-family:'微軟正黑體'">魔王</span><div class="hp-bar"><div id="bar-monster" class="hp-fill" style="width:100%"></div></div></div>
+    </div>
+    
+    <div class="hint-text">👇 請問第一步該怎麼移？</div>
+    <div id="ui-question" class="q-box">...</div>
+    <div id="ui-options" class="opt-container"></div>
+  </div>
+
+  <div id="screen-result" class="hidden">
+    <h2 style="font-family:'微軟正黑體'">🎉 挑戰完成</h2>
+    <p style="font-family:'微軟正黑體'">得分: <strong id="res-score" style="font-size:2.5em; color:#e74c3c"></strong></p>
+    <p style="font-family:'微軟正黑體'">耗時: <span id="res-time" style="font-weight:bold;"></span> 秒</p>
+    
+    <div style="background:#fff8e1; color:#8d6e63; padding:12px; font-size:1em; margin:20px 0; border-radius:10px; border:1px solid #ffe0b2; font-family:'微軟正黑體'">
+      👇 先按綠色上傳，再按紅色/金色看排名！
+    </div>
+    
+    <a id="btn-upload" href="#" target="_blank" class="btn btn-green">📤 1. 上傳成績</a>
+    
+    <a id="btn-rank-divine-end" href="#" target="_blank" class="btn btn-gold">🏆 2. 查看神算榜</a>
+    <a id="btn-rank-diligence-end" href="#" target="_blank" class="btn btn-red">🔥 3. 查看勤奮榜</a>
+    
+    <button class="btn btn-gray" onclick="location.reload()">🔄 再練一次</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 🔴 連結區 (維持您原本的設定)
+// ==========================================
+const googleFormLink = "https://docs.google.com/forms/d/e/1FAIpQLSdXsP7XdrSn0LuzhsMPIaSwK7K790L8UdgX_xmqCbieWYsbkQ/viewform?usp=pp_url&entry.858588836=NAME&entry.1507391930=100&entry.344088604=CODE&entry.698393255=TIME"; 
+const leaderboardLink = "https://docs.google.com/spreadsheets/d/1IDw9sqs7lxotj2v5eVgWE3GB5KHqFtbMYS5SLgKng58/edit?usp=sharing"; 
+// ==========================================
+
+function updateRankLinks() {
+    const ids = ['btn-rank-divine', 'btn-rank-divine-end', 'btn-rank-diligence', 'btn-rank-diligence-end'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if(leaderboardLink && leaderboardLink.length > 5) el.href = leaderboardLink;
+        else el.href = "javascript:alert('老師尚未設定排行榜連結')";
+    });
+}
+updateRankLinks();
+
+function makeFrac(top, bottom) {
+    return '<span class="frac"><span class="top">' + top + '</span><span class="bottom">' + bottom + '</span></span>';
+}
+
+const game = {
+  score: 0, q: 0, hh: 100, mh: 100, st: 0, ti: null, tq: 20, 
+  name: '', ansStr: '', hint: '', currentOpts: [],
+
+  start: function() {
+    let n = document.getElementById('inp-name').value.trim();
+    if(!n) { alert('請輸入姓名！'); return; }
+    this.name = n; 
+    document.getElementById('ui-pname').innerText = n;
+    this.sw('screen-game'); 
+    this.score=0; this.q=0; this.hh=100; this.mh=100;
+    this.st=Date.now(); 
+    this.upHP();
+    if(this.ti) clearInterval(this.ti);
+    this.ti = setInterval(()=>{ 
+        document.getElementById('ui-timer').innerText = ((Date.now()-this.st)/1000).toFixed(1); 
+    }, 100);
+    this.nq();
+  },
+
+  nq: function() {
+    if(this.q >= this.tq) { this.end(); return; }
+    this.q++;
+    let lvBadge = document.getElementById('ui-level');
+    let qType = 0; 
+    if(this.q <= 5) { qType = 0; lvBadge.innerText = "Lv.1 基礎"; lvBadge.style.background = "#66bb6a"; } 
+    else if(this.q <= 10) { qType = 1; lvBadge.innerText = "Lv.2 進階"; lvBadge.style.background = "#42a5f5"; } 
+    else if(this.q <= 15) { qType = 2; lvBadge.innerText = "Lv.3 挑戰"; lvBadge.style.background = "#ff9800"; } 
+    else { qType = 3; lvBadge.innerText = "Lv.4 魔王"; lvBadge.style.background = "#ef5350"; }
+
+    let qHtml="", ansStr="", wrong1="", wrong2="", wrong3="", hint="";
+    
+    // --- Lv 1, 2, 3 維持原本的三選一 ---
+    if(qType === 0) { 
+        let a = this.rn(2, 20), b = this.rn(20, 50);
+        if(Math.random()>0.5) { 
+            qHtml = `x + ${a} = ${b}`; ansStr = `x = ${b} - ${a}`; hint = "加法 移過去變 減法";
+            wrong1 = `x = ${b} + ${a}`; wrong2 = `x = ${a} - ${b}`;
+        } else { 
+            qHtml = `x - ${a} = ${b}`; ansStr = `x = ${b} + ${a}`; hint = "減法 移過去變 加法";
+            wrong1 = `x = ${b} - ${a}`; wrong2 = `x = ${a} - ${b}`;
+        }
+    } else if(qType === 1) {
+        let a = this.rn(2, 9), b = this.rn(5, 20);
+        if(Math.random()>0.5) { 
+            qHtml = `${makeFrac('x', a)} = ${b}`; ansStr = `x = ${b} × ${a}`; hint = "分母(除法) 移過去變 乘法";
+            wrong1 = `x = ${makeFrac(b, a)}`; wrong2 = `x = ${b} + ${a}`; 
+        } else {
+            qHtml = `${a}x = ${b}`; ansStr = `x = ${makeFrac(b, a)}`; hint = "係數(乘法) 移過去變 分母(除法)";
+            wrong1 = `x = ${b} - ${a}`; wrong2 = `x = ${b} × ${a}`; 
+        }
+    } else if(qType === 2) {
+        let a = this.rn(2, 5), b = this.rn(1, 9), c = this.rn(20, 50);
+        if(Math.random()>0.5) { 
+             qHtml = `${a}x + ${b} = ${c}`; ansStr = `${a}x = ${c} - ${b}`; hint = "第一步：先移加減，+變-";
+             wrong1 = `${a}x = ${c} + ${b}`; wrong2 = `x = ${c} - ${b}`;
+        } else { 
+             qHtml = `${a}x - ${b} = ${c}`; ansStr = `${a}x = ${c} + ${b}`; hint = "第一步：先移加減，-變+";
+             wrong1 = `${a}x = ${c} - ${b}`; wrong2 = `${a}x = ${b} - ${c}`;
+        }
+    } 
+    // --- Lv 4 魔王關：開啟四選一模式 ---
+    else {
+        let c = this.rn(2, 5), a = c + this.rn(1, 4), b = this.rn(1, 9), d = this.rn(10, 30);
+        // 題目： ax + b = cx + d
+        qHtml = `${a}x + ${b} = ${c}x + ${d}`; 
+        ansStr = `${a}x - ${c}x = ${d} - ${b}`; // 正解
+        hint = "未知數移左邊，數字移右邊 (兩邊都要變號)";
+        
+        // 錯誤選項設計
+        wrong1 = `${a}x + ${c}x = ${d} + ${b}`; // 完全沒變號
+        wrong2 = `${a}x + ${c}x = ${d} - ${b}`; // 左邊沒變號，右邊有變
+        wrong3 = `${a}x - ${c}x = ${d} + ${b}`; // 左邊有變，右邊沒變 (新增的第4個)
+    }
+
+    this.ansStr = ansStr; this.hint = hint;
+    document.getElementById('ui-question').innerHTML = qHtml;
+    
+    // 組合選項：Lv4 會多一個 wrong3
+    let opts = [ansStr, wrong1, wrong2];
+    if(qType === 3) { opts.push(wrong3); }
+
+    opts.sort(()=>Math.random()-0.5);
+    this.currentOpts = opts;
+    let html = '';
+    opts.forEach((opt, i) => { html += `<button class="btn-opt" onclick="game.check(${i})">${opt}</button>`; });
+    document.getElementById('ui-options').innerHTML = html;
+  },
+
+  check: function(idx) {
+    let userVal = this.currentOpts[idx];
+    if(userVal === this.ansStr) { 
+        this.score += 5; this.mh -= 5; this.upHP();
+        if(this.mh > 0) this.nq(); else { alert("🎉 太強了！通關成功！"); this.end(); }
+    } else { 
+        this.hh -= 10; this.upHP();
+        let plainAns = this.ansStr.replace(/<[^>]*>/g, "");
+        if(plainAns.includes("span")) plainAns = "分數形式";
+        if(this.ansStr.includes("frac")) alert(`❌ 選錯囉！\n\n💡 老師提示：${this.hint}\n\n(請找找看符合這個觀念的選項)`);
+        else alert(`❌ 選錯囉！\n\n💡 老師提示：${this.hint}\n\n正確寫法是：${plainAns}`);
+        if(this.hh <= 0) { alert("體力耗盡... 沒關係，多練幾次就會了！"); this.hh = 20; this.upHP(); }
+        this.nq(); 
+    }
+  },
+
+  end: function() {
+    clearInterval(this.ti); this.sw('screen-result');
+    let ft = ((Date.now()-this.st)/1000).toFixed(1);
+    document.getElementById('res-score').innerText = this.score;
+    document.getElementById('res-time').innerText = ft;
+    this.genUploadLink(this.score, ft);
+  },
+
+  genUploadLink: function(score, time) {
+    let btn = document.getElementById('btn-upload');
+    if(!googleFormLink || googleFormLink.length < 5) { btn.href = "javascript:alert('老師請設定表單連結！')"; return; }
+    
+    // 🔥 防作弊公式
+    let timeInt = Math.floor(parseFloat(time));
+    let sc = (score * 31) + (timeInt * 37) + 555;
+    
+    let url = googleFormLink
+        .replace(/name|NAME|姓名|王小明/g, encodeURIComponent(this.name))
+        .replace(/100|SCORE|分數/g, score)
+        .replace(/code|CODE|驗證碼/g, sc)
+        .replace(/time|TIME|時間/g, time);
+    btn.href = url;
+  },
+
+  rn: function(min,max){return Math.floor(Math.random()*(max-min+1))+min},
+  upHP: function(){
+      document.getElementById('bar-hero').style.width = Math.max(0, this.hh)+'%';
+      document.getElementById('bar-monster').style.width = Math.max(0, this.mh)+'%';
+  },
+  sw: function(id){
+      document.querySelectorAll('.container>div').forEach(d=>d.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+  }
+};
+</script>
+</body>
+</html>
